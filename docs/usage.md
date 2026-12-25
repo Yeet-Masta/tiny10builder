@@ -53,7 +53,7 @@ The six-step wizard provides:
   redirect. Expiring query tokens are not persisted; resume metadata keeps only
   the Microsoft resource host/path, ETag and length.
 - Local ISO and extracted installation-media input, WIM/ESD detection, edition
-  selection, and automatic read-only native ISO attachment. Windows 11 Pro is
+  selection, and automatic read-only native ISO attachment. Windows Pro is
   selected when found; otherwise index 1 is selected. Restored recipes preserve
   their saved edition if it still exists.
 - Three build-mode cards: Tiny11, Tiny11 Core and Custom. Individual keep/remove
@@ -116,9 +116,10 @@ Cancelling the choice or file picker leaves the current recipe unchanged.
 The bundled [`cd700-custom.json`](../recipes/cd700-custom.json) is a portable,
 extreme removal profile. Its source, workspace, output and tool paths are
 empty intentionally: loading it keeps your current local paths and selected
-edition, or lets you choose any supported Windows 11 ISO afterward. It is
+edition, or lets you choose any supported Windows ISO afterward. It is
 not tied to a prepared image, language, edition or architecture. Supported
-means Windows 11 client x64/ARM64, 22H2 or newer, with compatible tools;
+means Windows 11 client 22H2 or newer, or Windows 10 client 2004 to 22H2, in
+x64/ARM64, with compatible tools;
 unknown Insider builds still need a compatible engine.
 
 Every selected removal group appears **checked** in Components, including
@@ -311,7 +312,7 @@ non-name-surrogate image-provider tags are accepted inside the owned image;
 ordinary symbolic links and junctions are still refused. Source, workspace and
 output paths retain their stricter reparse-point checks.
 
-## Windows 11 build compatibility
+## Windows build compatibility
 
 ### Adding Windows updates
 
@@ -342,9 +343,58 @@ eligibility, edition, hardware and any policies you configure separately.
 Feature updates can restore apps/settings removed from an older image. Core
 does not support Windows Update or later component servicing.
 
+### Windows 10 images
+
+Windows 10 client images from **2004 to 22H2** (builds 19041 to 19045) are
+accepted in all three modes, in x64 and ARM64. This includes Enterprise LTSC 2021 (19044).
+32-bit images, LTSC 2019 and older releases, and Windows Server are not
+supported. The image tools built into Windows 10 22H2 can service these images.
+
+**Getting an image.** Get the ISO from Microsoft's
+[Windows 10 page](https://www.microsoft.com/software-download/windows10ISO) and
+select it as local media. The one-click download is for Windows 11 only. With
+the Media Creation Tool, choose **64-bit (x64)** rather than **Both**: the
+combined ISO keeps its images in separate `x64` and `x86` folders.
+
+**Which updates you get.** Tiny11 and Custom builds without component-payload
+removal leave Windows Update working, but Microsoft decides what it offers:
+
+- Free Windows 10 updates ended on October 14, 2025.
+- Later security updates need
+  [Extended Security Updates](https://www.microsoft.com/windows/extended-security-updates)
+  (ESU), which require version **22H2**. Use a 22H2 image if you plan to enrol.
+  Microsoft lists the current end date and eligibility on that page. Consumer
+  enrolment needs a Microsoft account with administrator rights, so a PC set up
+  with only a local account must add one first.
+- Enterprise LTSC 2021 follows its own support dates and does not use ESU.
+
+The builder does not enrol a PC in ESU or bypass its requirements.
+
+**Adding updates before building.** Add packages that match the release. If the
+image is older than build revision 3271 (July 2023), Microsoft requires the
+standalone servicing stack update
+[KB5031539](https://support.microsoft.com/help/5031539) first, so list it above
+the cumulative update. The build log warns when it is missing, and the error
+names it if DISM then refuses a package.
+
+**What differs from Windows 11.**
+
+- **Widgets and taskbar feeds** also turns off News and interests. The setup
+  privacy option also hides Meet Now.
+- Edge removal keeps Edge's files in the component store (`WinSxS`), so later
+  cumulative updates can still service them.
+- Internet Explorer is disabled after component cleanup, because the change can
+  stay pending until first boot. Core and other component-payload removals leave
+  Internet Explorer enabled, since pending work would stop the build.
+- The hardware-requirement bypass values have no effect on Windows 10 Setup.
+
+Some 22H2 images may report build 19041 to the image tools because the later
+releases are an enablement package on the same files. Run `winver` after
+installation to see the final version.
+
 ### Tool trust and custom media
 
-The app accepts local and custom Windows 11 client media; it does not require an
+The app accepts local and custom Windows client media; it does not require an
 Authenticode signature on the ISO. It does verify executable tools before
 running them as administrator. A tool signature failure must not be worked
 around by disabling certificate validation. Follow the reported trust problem
@@ -353,7 +403,8 @@ Windows Server images are outside the supported client-image scope.
 
 The engine accepts **Windows 11 client builds 22621 (22H2) and newer**, including
 23H2, 24H2, 25H2, 26H2 and Insider/Canary media, in **x64 and ARM64**, without a
-hard-coded maximum build number. Image architecture, edition and version are
+hard-coded maximum build number. It also accepts [Windows 10 client
+builds 19041 to 19045](#windows-10-images). Image architecture, edition and version are
 read from DISM, not inferred from the ISO filename. Package/capability/feature
 identities come from the mounted image, so missing items are logged as *not
 present*, rather than guessed.
@@ -372,7 +423,8 @@ Windows 10, including 22H2, can build Windows 11 images using compatible
 Microsoft deployment tools; the host's release number is not the requirement.
 The app checks the actual servicing providers rather than only the version of
 the `dism.exe` launcher. Known enablement releases share servicing bases:
-23H2 (22631) uses 22621; 25H2 (26200) and 26H2 (26300) use 26100.
+23H2 (22631) uses 22621; 25H2 (26200) and 26H2 (26300) use 26100;
+Windows 10 20H2 to 22H2 (19042 to 19045) use 19041.
 A 26100 tool is therefore not rejected merely because a 26H2 image reports 26300.
 Keep Windows/ADK servicing updates current.
 

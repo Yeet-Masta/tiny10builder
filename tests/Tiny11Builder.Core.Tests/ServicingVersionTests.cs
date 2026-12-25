@@ -14,6 +14,9 @@ public sealed class ServicingVersionTests
     [InlineData(26100, 6584, 26300)]
     [InlineData(26100, 9457, 26300)]
     [InlineData(26100, 1, 26200)]
+    [InlineData(19041, 3636, 19045)]
+    [InlineData(19041, 1, 19044)]
+    [InlineData(26100, 1, 19045)]
     [InlineData(22621, 1, 22631)]
     [InlineData(26100, 1, 22631)]
     [InlineData(29691, 1, 26300)]
@@ -29,6 +32,7 @@ public sealed class ServicingVersionTests
     }
 
     [Theory]
+    [InlineData(17763, 19045)]
     [InlineData(19041, 22621)]
     [InlineData(22621, 26100)]
     [InlineData(26100, 28000)]

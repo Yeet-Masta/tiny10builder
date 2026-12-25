@@ -25,7 +25,7 @@ public static class CleanupCatalog
         App("devhome", "Dev Home and Power Automate", "Remove Dev Home and Power Automate Desktop.", true, true,
             "Microsoft.Windows.DevHome", "Microsoft.PowerAutomateDesktop"),
         App("social", "People, To Do, Family and Skype", "Remove optional organizer and communication apps.", true, true,
-            "Microsoft.People", "Microsoft.Todos", "Microsoft.SkypeApp", "MicrosoftCorporationII.MicrosoftFamily"),
+            "Microsoft.People", "Microsoft.Todos", "Microsoft.SkypeApp", "MicrosoftCorporationII.MicrosoftFamily", "Microsoft.Wallet"),
         App("maps", "Maps and Mixed Reality", "Remove retired Maps and Mixed Reality clients.", true, true,
             "Microsoft.WindowsMaps", "Microsoft.MixedReality.Portal"),
         App("media", "Media Player and Movies", "Remove bundled media playback apps; codecs and shared frameworks remain.", false, true,

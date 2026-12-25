@@ -22,6 +22,17 @@ public static class WindowsUpdates
         return bytes;
     }
 
+    /// <summary>
+    /// Windows 10 images older than KB5028244 (July 2023) need the standalone servicing stack update KB5031539 before a
+    /// current cumulative update can be added offline (https://support.microsoft.com/help/5031539). Returns guidance when
+    /// the package at <paramref name="index"/> would be applied without it.
+    /// </summary>
+    internal static string? MissingServicingStack(BuildRecipe recipe, WindowsImage image, int index) =>
+        recipe.UpdatePackages.Length == 0 || !WindowsImageIdentity.IsWindows10(image) || image.Version.Revision >= 3271 ||
+        recipe.UpdatePackages.Take(index + 1).Any(path => Path.GetFileName(path).Contains("KB5031539", StringComparison.OrdinalIgnoreCase)) ? null :
+            $"This Windows 10 image ({image.Version.Build}.{image.Version.Revision}) predates July 2023. " +
+            "Add servicing stack update KB5031539 to the list before the cumulative update.";
+
     internal static async Task<IReadOnlyList<UpdatePackageResult>> StageAsync(BuildRecipe recipe, string job,
         Action<string> log, CancellationToken token)
     {

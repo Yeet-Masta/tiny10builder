@@ -49,6 +49,8 @@ public static class PolicyCatalog
                 break;
             case "widgets":
                 Machine(@"Policies\Microsoft\Dsh", "AllowNewsAndInterests", 0);
+                // Windows 10 shows "News and interests" instead of Widgets.
+                Machine(@"Policies\Microsoft\Windows\Windows Feeds", "EnableFeeds", 0);
                 break;
             case "search":
                 User(@"Software\Policies\Microsoft\Windows\Explorer", "DisableSearchBoxSuggestions", 1);
@@ -69,6 +71,8 @@ public static class PolicyCatalog
                 User(content, "SubscribedContent-310093Enabled", 0);
                 User(@"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "TaskbarMn", 0);
                 Machine(@"Policies\Microsoft\Windows\Windows Chat", "ChatIcon", 3);
+                // Windows 10 shows Meet Now in place of Chat.
+                User(@"Software\Microsoft\Windows\CurrentVersion\Policies\Explorer", "HideSCAMeetNow", 1);
                 break;
             case "hardware-bypass":
                 foreach (var name in new[] { "BypassCPUCheck", "BypassRAMCheck", "BypassSecureBootCheck", "BypassStorageCheck", "BypassTPMCheck" })

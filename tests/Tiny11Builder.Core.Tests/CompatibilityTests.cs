@@ -23,6 +23,25 @@ public sealed class CompatibilityTests
         Image(build, architecture).Validate();
 
     [Theory]
+    [InlineData(19041, "x64")]
+    [InlineData(19044, "x64")]
+    [InlineData(19045, "x64")]
+    [InlineData(19045, "arm64")]
+    public void Accepts_Windows_10_2004_through_22H2(int build, string architecture) => Image(build, architecture).Validate();
+
+    [Fact]
+    public void Windows_10_Pro_is_the_default_edition()
+    {
+        var home = Image(19045) with { Index = 1, Name = "Windows 10 Home", Edition = "Core" };
+        Assert.Equal(1, ImageDefaults.SelectPosition([home, home with { Index = 6, Name = "Windows 10 Pro", Edition = "" }]));
+    }
+
+    [Theory]
+    [InlineData(17763, "x64", "Client")]
+    [InlineData(18363, "x64", "Client")]
+    [InlineData(19045, "x86", "Client")]
+    [InlineData(19045, "x64", "Server")]
+    [InlineData(20348, "x64", "Client")]
     [InlineData(22000, "x64", "Client")]
     [InlineData(22621, "x86", "Client")]
     [InlineData(29689, "arm64", "Server")]
@@ -244,6 +263,8 @@ public sealed class CompatibilityTests
         var values = PolicyCatalog.ForOption("widgets");
         Assert.Contains(values, value => value.Hive == PolicyHive.Software && value.Key == @"Policies\Microsoft\Dsh" &&
             value.Name == "AllowNewsAndInterests" && Equals(value.Value, 0));
+        Assert.Contains(values, value => value.Hive == PolicyHive.Software &&
+            value.Key == @"Policies\Microsoft\Windows\Windows Feeds" && value.Name == "EnableFeeds" && Equals(value.Value, 0));
         Assert.DoesNotContain(values, value => value.Name == "TaskbarDa");
     }
 

@@ -506,10 +506,11 @@ internal sealed class RecordingOperations(IImageOperations inner) : IImageOperat
     public void ApplyNativeActions(string mount, IReadOnlyList<ExpertAction> actions, Action<string> log, bool turboMode = false) =>
         inner.ApplyNativeActions(mount, actions, log, turboMode);
 
-    public void RemoveOriginalFiles(string mount, string architecture, IReadOnlyList<string> options, Action<string> log, bool turboMode = false)
+    public void RemoveOriginalFiles(string mount, string architecture, IReadOnlyList<string> options, Action<string> log, bool turboMode = false,
+        bool keepComponentStore = false)
     {
         OriginalFileOptions.Add(options.ToArray());
-        inner.RemoveOriginalFiles(mount, architecture, options, log, turboMode);
+        inner.RemoveOriginalFiles(mount, architecture, options, log, turboMode, keepComponentStore);
     }
 
     public void TrimCore(string mount, string architecture, Action<string> log, CancellationToken token, bool turboMode = false) =>

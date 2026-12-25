@@ -9,6 +9,8 @@ namespace Tiny11Builder.Core.Tests;
 public sealed class ImageIdentityTests
 {
     [Theory]
+    [InlineData(19041, 19045)]
+    [InlineData(19045, 19041)]
     [InlineData(22621, 22631)]
     [InlineData(22631, 22621)]
     [InlineData(26100, 26200)]
@@ -26,6 +28,7 @@ public sealed class ImageIdentityTests
     }
 
     [Theory]
+    [InlineData(19045, 22621)]
     [InlineData(22621, 26100)]
     [InlineData(26300, 26340)]
     [InlineData(26340, 26341)]

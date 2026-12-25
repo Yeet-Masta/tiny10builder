@@ -1,6 +1,6 @@
 # Tiny11 Builder
 
-**Build a smaller Windows 11 installer. Choose what stays.**
+**Build a smaller Windows 11 or Windows 10 installer. Choose what stays.**
 
 Start with an official Microsoft image or your own ISO, choose the apps and
 features you want, and create your installer in a native Windows app.
@@ -65,8 +65,11 @@ image checkpoint is available.
 
 ## Compatibility and advanced use
 
-Windows 11 images from **22H2 onward** are supported. Insider and Canary builds
-need compatible Microsoft image tools; Windows Server is not supported.
+Windows 11 images from **22H2 onward** and Windows 10 images from **2004 to
+22H2** are supported, in x64 and ARM64. Insider and Canary builds need
+compatible Microsoft image tools; Windows Server is not supported.
+Free Windows 10 updates ended on October 14, 2025: see
+[keeping a Windows 10 image updated](docs/usage.md#windows-10-images).
 See [requirements and compatibility](docs/usage.md) before choosing a source.
 
 <details>

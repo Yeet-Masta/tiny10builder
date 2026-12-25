@@ -136,6 +136,9 @@ public sealed partial class BuildEngine
         var metadataDism = new DismClient(recipe.DismPath, runner);
         var image = await metadataDism.GetImageAsync(sourceWim, recipe.ImageIndex, token).ConfigureAwait(false);
         host.ValidateImage(recipe, image);
+        var netFx3Source = Path.Combine(media.RootPath, @"sources\sxs");
+        if (recipe.EnableNetFx3 && !(Directory.Exists(netFx3Source) && Directory.EnumerateFiles(netFx3Source, "*netfx3*.cab").Any()))
+            throw new DirectoryNotFoundException("This source has no .NET 3.5 payload in sources\\sxs. Turn off .NET 3.5 or choose other media.");
         var efiRelative = new[] { @"efi\microsoft\boot\efisys.bin", @"efi\microsoft\boot\efisys_noprompt.bin" }
             .FirstOrDefault(p => File.Exists(Path.Combine(media.RootPath, p))) ??
             throw new InvalidDataException("The source does not contain a supported UEFI boot image.");
@@ -203,6 +206,7 @@ public sealed partial class BuildEngine
                 $"({(!recipe.TurboMode ? "Turbo is off" : !options.AllowOptimizedMount ? "lazy mounting is opt-in and not enabled" : "host opt-in")}); " +
                 $"copy workers={execution.CopyWorkers}; intermediate={workingCompression}.");
             Log("Policies are verified as offline registry values, not as guarantees of Windows behavior. Build/edition support varies.");
+            if (WindowsUpdates.MissingServicingStack(recipe, image, 0) is { } servicingStack) Log("WARNING: " + servicingStack);
             if (image.Version.Build > 26100) Log("Newer/Insider builds require matching tools; no boot certification is implied.");
             if (recipe.Flavor == BuildFlavor.Core || recipe.ExpertActions.Length > 0)
                 Log("WARNING: Core/expert output may not boot, update, recover, or provide antivirus protection. Test in an isolated VM.");
@@ -270,10 +274,18 @@ public sealed partial class BuildEngine
                 for (var index = 0; index < packages.Count; index++)
                 {
                     var package = packages[index];
+                    var updateIndex = index;
                     var path = WindowsUpdates.StagedPath(job.Directory, index, package.Name);
                     await tracking.RunAsync("update:" + index, "Integrate updates", $"Integrate {package.Name}", async () =>
                     {
-                        await dism.RunAsync(token, $"/Image:{mount}", "/Add-Package", $"/PackagePath:{path}", "/NoRestart").ConfigureAwait(false);
+                        try
+                        {
+                            await dism.RunAsync(token, $"/Image:{mount}", "/Add-Package", $"/PackagePath:{path}", "/NoRestart").ConfigureAwait(false);
+                        }
+                        catch (DismCommandException error) when (WindowsUpdates.MissingServicingStack(recipe, image, updateIndex) is { } guidance)
+                        {
+                            throw new InvalidOperationException($"{guidance} {error.Message}", error);
+                        }
                         session.Updates.Add(package with { Outcome = "DISM servicing command completed; may require first boot" });
                     }).ConfigureAwait(false);
                 }
@@ -336,6 +348,17 @@ public sealed partial class BuildEngine
                 ImageInventory.ParseIdentityStates(await dism.RunAsync(token, $"/Image:{mount}", "/Get-Capabilities").ConfigureAwait(false),
                     "Capability Identity", ImageItemKind.Capability) : [];
             var featureNames = featureOptions.SelectMany(o => o.Targets).Where(features.ContainsKey).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+            // Internet Explorer is still a real feature on Windows 10, and disabling it can stay pending until first boot.
+            // Pending work blocks component cleanup, so it goes last. Core and payload removal refuse pending work, so those builds keep it.
+            var lateFeatures = !WindowsImageIdentity.IsWindows10(image) ? [] :
+                featureNames.Where(name => name.StartsWith("Internet-Explorer-", StringComparison.OrdinalIgnoreCase) &&
+                    !features[name].StartsWith("Disabled", StringComparison.OrdinalIgnoreCase)).ToArray();
+            if (RemovesComponentPayloads(recipe))
+                foreach (var name in lateFeatures)
+                    tracking.Skip("feature:" + name, "Optional features", $"Remove optional feature: {name}",
+                        "Kept: disabling it may leave pending operations, which would block component payload removal");
+            featureNames = featureNames.Except(lateFeatures, StringComparer.OrdinalIgnoreCase).ToArray();
+            if (RemovesComponentPayloads(recipe)) lateFeatures = [];
             var removalCapabilities = capabilities.Where(c => c.Detail.Equals("Installed", StringComparison.OrdinalIgnoreCase) &&
                 capabilityOptions.Any(o => o.Targets.Any(p => c.Identity.StartsWith(p + ".", StringComparison.OrdinalIgnoreCase) ||
                                                              c.Identity.StartsWith(p + "~", StringComparison.OrdinalIgnoreCase))))
@@ -351,7 +374,7 @@ public sealed partial class BuildEngine
                     () => Sentence(outcome.Describe())).ConfigureAwait(false);
                 RecordCapabilities(session, [outcome]);
             }
-            foreach (var name in featureNames) tracking.Plan("feature:" + name, "Optional features", $"Remove optional feature: {name}");
+            foreach (var name in featureNames.Concat(lateFeatures)) tracking.Plan("feature:" + name, "Optional features", $"Remove optional feature: {name}");
             foreach (var capability in removalCapabilities)
                 tracking.Plan("capability:" + capability.Identity, "Optional features", $"Request capability removal: {capability.Identity}");
             foreach (var option in featureOptions)
@@ -402,11 +425,12 @@ public sealed partial class BuildEngine
             if (recipe.EnableNetFx3)
             {
                 Stage(".NET 3.5", "Enabling .NET 3.5 from matching source media, without Windows Update.");
-                var sxs = Path.Combine(media.RootPath, @"sources\sxs");
-                if (!Directory.Exists(sxs)) throw new DirectoryNotFoundException("The source has no sources\\sxs payload for .NET 3.5.");
                 await dism.RunAsync(token, $"/Image:{mount}", "/Enable-Feature", "/FeatureName:NetFx3", "/All",
-                    "/LimitAccess", $"/Source:{sxs}", "/NoRestart").ConfigureAwait(false);
+                    "/LimitAccess", $"/Source:{netFx3Source}", "/NoRestart").ConfigureAwait(false);
             }
+            foreach (var feature in lateFeatures)
+                await tracking.RunAsync("feature:" + feature, "Optional features", $"Remove optional feature: {feature}",
+                    () => dism.RunAsync(token, $"/Image:{mount}", "/Disable-Feature", $"/FeatureName:{feature}", "/Remove", "/NoRestart")).ConfigureAwait(false);
             Stage("Windows settings", "Applying selected registry settings to the offline image.");
             await tracking.RunAsync("registry:settings", "Windows settings", "Apply and verify offline Windows settings",
                 () =>
@@ -417,7 +441,8 @@ public sealed partial class BuildEngine
             File.WriteAllText(Path.Combine(staging, "autounattend.xml"), UnattendBuilder.Create(image, recipe));
             Stage("Advanced payloads", "Applying original-builder and expert payload removals to the offline copy only.");
             if (RemovesComponentPayloads(recipe)) await EnsureNoPendingOperationsAsync(session, token).ConfigureAwait(false);
-            imageOperations.RemoveOriginalFiles(mount, image.Architecture, OriginalFileOptions(session), Log, recipe.TurboMode);
+            imageOperations.RemoveOriginalFiles(mount, image.Architecture, OriginalFileOptions(session), Log, recipe.TurboMode,
+                keepComponentStore: WindowsImageIdentity.IsWindows10(image) && !RemovesComponentPayloads(recipe));
             if (recipe.Flavor == BuildFlavor.Core)
             {
                 Stage("Core pruning", "Trimming Core component payloads and recovery files.");

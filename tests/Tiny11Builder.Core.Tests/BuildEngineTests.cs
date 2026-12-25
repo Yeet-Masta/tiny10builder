@@ -382,11 +382,17 @@ internal sealed class FakeRegistry : IOfflineRegistry
 internal sealed class FakeOperations(List<string> events) : IImageOperations
 {
     public IReadOnlyList<ExpertAction> LastActions { get; private set; } = [];
+    public bool? KeptComponentStore { get; private set; }
     public IReadOnlyList<ImageInventoryItem> ReadNativeInventory(string mount) =>
         [new(ImageItemKind.Service, "BootCriticalDriver", "Boot", true),
          new(ImageItemKind.ComponentPayload, "amd64_critical-component", "Critical", true)];
     public void ApplyNativeActions(string mount, IReadOnlyList<ExpertAction> actions, Action<string> log, bool turboMode = false) => LastActions = actions;
-    public void RemoveOriginalFiles(string mount, string architecture, IReadOnlyList<string> options, Action<string> log, bool turboMode = false) => events.Add("RemoveOriginalFiles");
+    public void RemoveOriginalFiles(string mount, string architecture, IReadOnlyList<string> options, Action<string> log, bool turboMode = false,
+        bool keepComponentStore = false)
+    {
+        KeptComponentStore = keepComponentStore;
+        events.Add("RemoveOriginalFiles");
+    }
     public void TrimCore(string mount, string architecture, Action<string> log, CancellationToken token, bool turboMode = false) => events.Add("TrimCore");
     public IReadOnlyList<ImageCleanupResult> CleanRedundantData(string mount, Action<string> log, CancellationToken token)
     { events.Add("CleanRedundantData"); return []; }

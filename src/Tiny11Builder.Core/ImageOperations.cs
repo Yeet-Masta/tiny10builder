@@ -11,7 +11,8 @@ public interface IImageOperations
 {
     IReadOnlyList<ImageInventoryItem> ReadNativeInventory(string mount);
     void ApplyNativeActions(string mount, IReadOnlyList<ExpertAction> actions, Action<string> log, bool turboMode = false);
-    void RemoveOriginalFiles(string mount, string architecture, IReadOnlyList<string> options, Action<string> log, bool turboMode = false);
+    void RemoveOriginalFiles(string mount, string architecture, IReadOnlyList<string> options, Action<string> log, bool turboMode = false,
+        bool keepComponentStore = false);
     void TrimCore(string mount, string architecture, Action<string> log, CancellationToken token, bool turboMode = false);
     IReadOnlyList<ImageCleanupResult> CleanRedundantData(string mount, Action<string> log, CancellationToken token);
 }
@@ -119,7 +120,8 @@ public sealed class ImageOperations : IImageOperations
         }
     }
 
-    public void RemoveOriginalFiles(string mount, string architecture, IReadOnlyList<string> options, Action<string> log, bool turboMode = false)
+    public void RemoveOriginalFiles(string mount, string architecture, IReadOnlyList<string> options, Action<string> log, bool turboMode = false,
+        bool keepComponentStore = false)
     {
         RequireOwnedMount(mount);
         foreach (var id in options.Where(NativePayloadOptions.IsSelected))
@@ -135,7 +137,8 @@ public sealed class ImageOperations : IImageOperations
                 Remove(mount, Path.Combine(basePath, "Microsoft", name), log, turboMode: turboMode);
         Remove(mount, @"Windows\System32\Microsoft-Edge-Webview", log, turboMode: turboMode);
         var store = Path.Combine(mount, @"Windows\WinSxS");
-        foreach (var path in Directory.EnumerateDirectories(store).Where(p =>
+        if (keepComponentStore) log("Edge component-store files were kept so that later cumulative updates can be installed.");
+        else foreach (var path in Directory.EnumerateDirectories(store).Where(p =>
                      Path.GetFileName(p).Contains("microsoft-edge-webview", StringComparison.OrdinalIgnoreCase)).ToArray())
             Remove(mount, Path.GetRelativePath(mount, path), log, turboMode: turboMode);
         EdgeRegistration.RemoveAfterFiles(mount, log);

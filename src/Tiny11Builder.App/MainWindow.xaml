@@ -103,7 +103,7 @@
                                 <TextBlock x:Name="WelcomeTitle" Text="Welcome" FontSize="56" FontWeight="Light" Opacity="{ThemeResource WelcomeTitleOpacity}"
                                            Foreground="{ThemeResource TextFillColorPrimaryBrush}" TextWrapping="Wrap"
                                            AutomationProperties.HeadingLevel="Level1" local:Translation.Properties="Text=Text.Welcome"/>
-                                <TextBlock Text="Create a customized Windows 11 ISO. Select an image, choose what to remove, and build the ISO."
+                                <TextBlock Text="Create a customized Windows 11 or Windows 10 ISO. Select an image, choose what to remove, and build the ISO."
                                            FontSize="16" Style="{StaticResource Secondary}" local:Translation.Properties="Text=Text.CreateACustomizedWindows11ISOSelectAnImage"/>
                             </StackPanel>
                             <Grid Grid.Row="1" RowSpacing="12">
@@ -165,7 +165,7 @@
                             </Grid>
                             <Grid Grid.Row="2" Padding="0,16,0,0">
                                 <StackPanel Spacing="8">
-                                    <TextBlock Text="Windows 11 22H2 or newer · x64 and ARM64 · Insider / Canary" FontSize="13" TextWrapping="Wrap" local:Translation.Properties="Text=Text.Windows1122H2OrNewerX64AndARM64Insider"/>
+                                    <TextBlock Text="Windows 11 22H2 or newer · Windows 10 2004 to 22H2 · x64 and ARM64 · Insider / Canary" FontSize="13" TextWrapping="Wrap" local:Translation.Properties="Text=Text.Windows1122H2OrNewerX64AndARM64Insider"/>
                                     <TextBlock Text="Test Core and custom images in a VM before use."
                                                Style="{StaticResource Secondary}" FontSize="12" local:Translation.Properties="Text=Text.TestCoreAndCustomImagesInAVMBefore"/>
                                 </StackPanel>
@@ -174,7 +174,7 @@
                         <StackPanel x:Name="SourcePanel" Visibility="Collapsed" Spacing="20">
                             <TextBlock Text="Windows image" Style="{StaticResource PageHeading}" local:Translation.Properties="Text=Text.WindowsImage"/>
                             <TextBlock x:Name="SourceMode" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" FontSize="13"/>
-                            <TextBlock Text="Download the latest Windows 11 from Microsoft, or select an ISO or extracted installation folder. Inspect the image to select an edition."
+                            <TextBlock Text="Download the latest Windows 11 from Microsoft, or select a Windows 11 or Windows 10 ISO or extracted installation folder. Inspect the image to select an edition."
                                        Style="{StaticResource Secondary}" local:Translation.Properties="Text=Text.DownloadTheLatestWindows11FromMicrosoftOrSelect"/>
                             <Grid x:Name="SourceCards" ColumnSpacing="16" RowSpacing="20">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="0"/></Grid.ColumnDefinitions>
@@ -182,7 +182,7 @@
                             <Border x:Name="LocalMediaCard" Grid.Row="1" Style="{StaticResource Card}">
                                 <StackPanel Spacing="12">
                                     <TextBlock Text="Local installation media" Style="{StaticResource BodyStrongTextBlockStyle}" local:Translation.Properties="Text=Text.LocalInstallationMedia"/>
-                                    <TextBox x:Name="SourcePathBox" Header="Windows ISO or installation-media folder" TextChanged="OnSourceChanged" PlaceholderText="Choose a Windows 11 image" local:Translation.Properties="Header=Text.WindowsISOOrInstallationMediaFolder;PlaceholderText=Text.ChooseAWindows11Image"/>
+                                    <TextBox x:Name="SourcePathBox" Header="Windows ISO or installation-media folder" TextChanged="OnSourceChanged" PlaceholderText="Choose a Windows 11 or Windows 10 image" local:Translation.Properties="Header=Text.WindowsISOOrInstallationMediaFolder;PlaceholderText=Text.ChooseAWindows11Image"/>
                                     <StackPanel Orientation="Horizontal" Spacing="10">
                                         <Button Content="Choose ISO" Click="OnChooseIso" local:Translation.Properties="Content=Text.ChooseISO"/>
                                         <Button Content="Choose folder" Click="OnChooseSourceFolder" local:Translation.Properties="Content=Text.ChooseFolder"/>
@@ -216,6 +216,7 @@
                                     <StackPanel Orientation="Horizontal" Spacing="12">
                                         <HyperlinkButton Content="Microsoft x64 downloads ↗" NavigateUri="https://www.microsoft.com/software-download/windows11" local:Translation.Properties="Content=Text.MicrosoftX64Downloads"/>
                                         <HyperlinkButton Content="Microsoft ARM64 downloads ↗" NavigateUri="https://www.microsoft.com/software-download/windows11arm64" local:Translation.Properties="Content=Text.MicrosoftARM64Downloads"/>
+                                        <HyperlinkButton Content="Microsoft Windows 10 downloads ↗" NavigateUri="https://www.microsoft.com/software-download/windows10ISO" local:Translation.Properties="Content=Text.MicrosoftWindows10Downloads"/>
                                     </StackPanel>
                                     <HyperlinkButton Content="Official Insider / Canary ISO selection ↗" NavigateUri="https://www.microsoft.com/software-download/windowsinsiderpreviewiso" Padding="0" local:Translation.Properties="Content=Text.OfficialInsiderCanaryISOSelection"/>
                                     <TextBox x:Name="DownloadUrlBox" Header="Microsoft direct ISO link" PlaceholderText="https://software.download.prss.microsoft.com/...iso?..." local:Translation.Properties="Header=Text.MicrosoftDirectISOLink;PlaceholderText=Text.HttpsSoftwareDownloadPrssMicrosoftComIso"/>
